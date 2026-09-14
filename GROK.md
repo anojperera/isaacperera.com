@@ -1,208 +1,172 @@
 # GROK.md — isaacperera.com
 
-A personal static website for Isaac Perera (a boy). It serves as a "mission log" / deep-space console for sharing swimming achievements, violin/string performances, science projects, and other personal updates.
+Agent orientation for this repository. Read this before changing code.
 
-The site has a custom **sci-fi "Mission Control" UI** designed to feel exciting for a 10-year-old explorer: neon aqua/violet/lime accents on a dark starfield console, glassy header, HUD-style stats, animated reveals, glowing video frames, and subtle background grid + drifting orbs + film grain.
+`isaacperera.com` is a personal static site for Isaac Perera (age 10): swimming, violin/strings, and science. Built on [AstroPaper](https://github.com/satnaing/astro-paper), heavily customized into a **Mission Log / deep-space console** UI (neon aqua/violet/lime on a dark starfield). Live at https://isaacperera.com.
 
-Built on the [AstroPaper](https://github.com/satnaing/astro-paper) Astro theme with heavy customization.
+Astro emits static HTML into `dist/`. Hosting is **AWS Amplify** (static). **All videos and large images live in a separate S3 bucket** and are embedded by URL. Never commit media.
 
-## Core Technology
+## Do / don't
 
-- **Framework**: Astro 7 (static site generation)
-- **Content**: Astro Content Collections (glob loader) using Markdown (`.md` files in `src/content/blog/`) with rich HTML embeds (especially `<video>`)
-- **Interactive UI**: React 19 components via `@astrojs/react` (Search, Card)
-- **Styling**: Tailwind CSS 4 via `@tailwindcss/vite` plugin + `@tailwindcss/typography`. Heavy use of CSS custom properties for the mission-control theme (`--bg`, `--ink`, `--accent`, `--glow-*`, etc.). Dark-only (`lightAndDarkMode: false`).
-- **Fonts**: Custom display stack (Orbitron + Outfit) + Outfit sans + IBM Plex Mono
-- **Search**: Fuse.js (client-side, URL-synced query)
-- **OG Images**: Dynamic generation using Satori + @resvg/resvg-js (no external service)
-- **RSS / Sitemap**: Native Astro integrations
-- **Remark plugins**: `remark-toc` + `remark-collapse` (wired via `@astrojs/markdown-remark` unified processor)
-- **Video**: Direct `<video class="video-js ...">` embeds pointing to external media S3 bucket. Styled with glowing frames.
-- **Build optimization**: jampack (`@divriots/jampack`)
-- **TypeScript** + ESLint 9 + Prettier + Husky 9
-- **UI Effects**: "reveal" animations, pulsing logo dot, drifting background orbs, HUD grid + grain (defined in `src/layouts/Layout.astro` + `base.css`)
-- **Header**: Glassy rounded "header-bar" with callsign logo, uppercase tracking-widest nav links, mobile slide-in menu.
+- **Do** add posts as `.md` in `src/content/blog/`. Filename (minus extension) **is** the URL slug.
+- **Do** embed media with `<video>` / `<img>` pointing at `https://isaacperera-media.s3.eu-west-2.amazonaws.com/…`.
+- **Do** change post visibility/ordering only in `src/utils/postFilter.ts` and `getSortedPosts.ts`.
+- **Do** import via path aliases (`@config`, `@components/*`, `@layouts/*`, `@utils/*`, …).
+- **Don't** commit video/image files. `temp/` is local scratch; keep it untracked.
+- **Don't** reintroduce a light/dark toggle. Theme is dark-only (`SITE.lightAndDarkMode: false`, `html[data-theme="dark"]`).
+- **Don't** treat `tailwind.config.cjs` as live config. Tailwind 4 is wired through `@tailwindcss/vite` + `@theme` in `src/styles/base.css`.
+- **Don't** put a `slug` field in the Zod schema and expect it to drive routes. Frontmatter `slug` is currently ignored; `getPostSlug()` uses `post.id` (the filename).
+- **Don't** add one comma-separated tag string (`- swimming, fly, back`). Use one array item per tag.
 
-## Project Structure
+## Commands
+
+Node **21.1** (`.nvmrc`). There is no test suite. Verification is `npm run build` succeeding and `npm run preview` looking right.
+
+```bash
+npm run dev          # http://localhost:4321
+npm run build        # astro build + jampack over ./dist
+npm run preview      # production build locally
+npm run sync         # regenerate content-collection types after schema changes
+npm run lint         # ESLint
+npm run format       # Prettier (prettier-plugin-astro)
+npm run format:check
+```
+
+`npm run deploy` is a stub that prints Amplify instructions. A release is: push to the Git repo connected in the Amplify Console (uses `amplify.yml`), or upload `dist/` manually. Always `npm run build` first.
+
+Husky + lint-staged run Prettier on staged files. Commits use Commitizen (`npm run cz`).
+
+Docker Compose exists (`node:18`, port 4321) but is stale vs `.nvmrc` 21.1 — prefer local nvm.
+
+## Stack
+
+| Piece | Detail |
+|---|---|
+| Framework | **Astro 7** static site |
+| UI islands | **React 19** via `@astrojs/react` (`Search`, `Card`, `Datetime`) |
+| CSS | **Tailwind CSS 4** (`@tailwindcss/vite`) + `@tailwindcss/typography` |
+| Content | Astro Content Collections, glob loader, Zod schema |
+| Search | Fuse.js, client-side, syncs `?q=` |
+| OG images | Satori + `@resvg/resvg-js` in-process (keep `@resvg/resvg-js` in Vite `optimizeDeps.exclude`) |
+| Markdown | `remark-toc` + `remark-collapse` via `@astrojs/markdown-remark` |
+| RSS / sitemap | `@astrojs/rss`, `@astrojs/sitemap` |
+
+## Layout
 
 ```
 src/
-├── components/          # Reusable UI (Header with glassy bar + mobile menu, Footer, Card, Tag, Search, etc.)
-├── config.ts            # Site-wide constants (SITE, SOCIALS, LOCALE, LOGO_IMAGE) — lightAndDarkMode: false
-├── content.config.ts    # Content collection (glob loader + Zod schema). Moved from legacy src/content/config.ts for Astro 6/7
-├── content/
-│   └── blog/            # All blog posts as .md files (raw <video> + images from media bucket)
-├── layouts/             # Page layouts + global FX background (Layout.astro injects .fx-bg orbs/grid/grain)
-├── pages/               # File-based routing
-│   ├── index.astro      # Home — "Personal mission log" hero with HUD stats (Pool/Strings/Lab), reveal animations, Featured + Latest
-│   ├── posts/           # List + dynamic [slug] + per-post OG
-│   ├── tags/            # Tag index + filtered pages
-│   ├── about.md         # About page
-│   ├── search.astro     # Client-side search
-│   └── ... (rss, robots, og.png.ts, etc.)
-├── styles/base.css      # Full mission-control theme: CSS vars, HUD styles, .grad-text, .kicker, .reveal, .hud-bracket, prose overrides, video glow frames, FX
-├── utils/
-│   └── getPostSlug.ts   # Canonical slug helper (content layer uses .id; used by Card + pages)
-└── ...
+  config.ts              # SITE, SOCIALS, LOCALE, LOGO_IMAGE
+  content.config.ts      # glob loader + Zod schema (not src/content/config.ts)
+  content/blog/          # posts (.md + raw HTML embeds)
+  components/            # Header, Footer, Card, Tag, Search, ShareLinks, …
+  layouts/               # Layout (HTML shell + FX bg), Main, PostDetails, Posts, TagPosts, AboutLayout
+  pages/                 # file-based routes
+  styles/base.css        # mission-control tokens, HUD, prose, video glow, FX
+  utils/
+    postFilter.ts        # hide draft + future (beyond SITE.scheduledPostMargin)
+    getSortedPosts.ts    # filter + sort by modDatetime ?? pubDatetime
+    getPostSlug.ts       # canonical route slug from post.id
+    getPagination.ts / getPageNumbers.ts
+    getPostsByTag.ts / getUniqueTags.ts
+    generateOgImages.tsx + og-templates/{post,site}.tsx
+    slugify.ts           # github-slugger; used for tags and OG PNG paths
 ```
 
-`public/` contains static assets.
+`public/` is static assets (favicons, default OG jpg, logo leftovers).
 
-The UI is intentionally playful and "cool kid": uppercase tracking, neon glows, console-like labels ("priority signal", "incoming transmissions", "Launch adventures").
+## Content flow
 
-## Content Model & Frontmatter
+Markdown in `src/content/blog/` → Zod in `src/content.config.ts` → `postFilter` / `getSortedPosts` → layouts → static pages.
 
-Blog posts live in `src/content/blog/` as `.md` files.
+**Frontmatter schema** (`src/content.config.ts`):
 
-**Schema** (defined in `src/content.config.ts` using the glob loader):
+| Field | Required | Notes |
+|---|---|---|
+| `title` | yes | |
+| `description` | yes | |
+| `pubDatetime` | yes | Date |
+| `author` | no | defaults to `SITE.author` |
+| `modDatetime` | no | used for sort + "Updated:" |
+| `featured` | no | homepage "priority signal" section |
+| `draft` | no | hidden by `postFilter` |
+| `tags` | no | defaults `["others"]`; one string per array item |
+| `ogImage` | no | image or URL; custom images must be ≥ 1200×630 |
+| `canonicalURL` | no | |
 
-```ts
-{
-  author: string,           // defaults to SITE.author
-  pubDatetime: Date,
-  modDatetime?: Date | null,
-  title: string,
-  featured?: boolean,
-  draft?: boolean,
-  tags: string[],           // defaults to ["others"]
-  ogImage?: Image | string, // must be >= 1200x630 if image
-  description: string,
-  canonicalURL?: string,
-  slug?: string,            // can be set in frontmatter
-}
-```
+Posts without `ogImage` get a generated PNG at build via `src/pages/posts/[slug]/index.png.ts`. That route slugs by **title** (`slugifyStr(title)`), not `getPostSlug()`. Post pages use `getPostSlug()`. Do not "fix" one without checking the other.
 
-### Frontmatter Example
+`SITE.postPerPage` is **3**. Future posts are hidden in production until `pubDatetime - 15min`.
+
+## Routes
+
+| Route | Source |
+|---|---|
+| `/` | `pages/index.astro` — hero + HUD stats (Pool / Strings / Lab) + Featured + Latest |
+| `/posts/` | paginated archive |
+| `/posts/[slug]/` | post detail **or** archive page number (`getStaticPaths` emits both) |
+| `/tags/`, `/tags/[tag]/`, `/tags/[tag]/[page]` | tag index + filtered lists |
+| `/search/` | Fuse.js |
+| `/about/` | `pages/about.md` |
+| `/rss.xml`, `/robots.txt`, `/og.png` | endpoints |
+| `/posts/[slug]/index.png` | per-post OG |
+
+## Theme / UI
+
+Dark-only deep-space console. Tokens and effects live in `src/styles/base.css` and the FX layer in `Layout.astro` (grid + three drifting orbs + grain).
+
+- Fonts: Orbitron (display), Outfit (body), IBM Plex Mono (data) — Google Fonts in `Layout.astro`
+- Header: glassy `.header-bar`, callsign logo (`isaac` + `perera`), uppercase nav, mobile slide-in. No theme toggle.
+- Copy/voice: "mission log", "priority signal", "incoming transmissions", "Launch adventures", "end of transmission"
+- Card accent from tags: swim/time → aqua (`brand`); violin/string/concert → violet (`jam`); science/matter/project → lime (`explore`)
+- Videos in `.prose` get a glowing frame
+
+Keep the playful HUD tone. Do not flatten it back to stock AstroPaper.
+
+`SOCIALS` in `src/config.ts` still has leftover AstroPaper entries (Facebook/Instagram/LinkedIn `active: true` with placeholder hrefs). `Socials.astro` is **unused**. Footer has no social icons. Share buttons on posts are `ShareLinks.astro` (WhatsApp/Facebook/Twitter/Telegram/Pinterest/Mail).
+
+## Authoring a post
+
+1. Put media in the S3 bucket (`isaacperera-media`, `eu-west-2`), typically under a month folder (`feb-2026/`, `dec-2025/`, …).
+2. Add `src/content/blog/<slug>.md`. The filename **is** the `/posts/<slug>/` path.
+3. Frontmatter pattern (from current posts):
 
 ```md
 ---
 author: Isaac Perera
-pubDatetime: 2025-11-09 18:40:00
-modDatetime: 2025-11-09 18:40:00
-title: Bromley Swimming Championship
-slug: bromley_championship
+pubDatetime: 2026-02-28 20:44:58
+modDatetime: 2026-02-28 20:44:58
+title: ASA Medway Championship Gala 50m butterfly
 featured: true
 draft: false
 tags:
-  - swimming, fly, back, free
-description: Bromley Championships.
+  - swimming
+  - butterfly
+  - medway
+  - asa
+description: I just missed the first place.
 ---
 
-Post body (Markdown + raw HTML supported).
+Body in Markdown. Raw HTML is fine.
+
+<video id="1" class="video-js vjs-default-skin" controls preload="auto" width="1600" height="900">
+<source src="https://isaacperera-media.s3.eu-west-2.amazonaws.com/feb-2026/IMG_0414.MOV" type="video/mp4" />
+</video>
 ```
 
-### Special Behaviors
+A `slug:` key in frontmatter is leftover and unused. Prefer matching the filename.
 
-- `featured: true` → shown in the Featured "priority signal" section
-- `draft: true` → hidden (postFilter)
-- Future posts hidden in prod (SITE.scheduledPostMargin)
-- Posts without ogImage get auto-generated PNGs
-- Slug resolution now uses `getPostSlug(post)` (src/utils/getPostSlug.ts) because the content glob loader exposes `.id` rather than legacy `.slug` in many cases.
+Current posts: swimming time trials and championships (Maidstone SC, Bromley, Medway/ASA), string concert + workshop, states-of-matter science project.
 
-## Key Pages & Features
+## Hosting
 
-| Route                  | Description |
-|------------------------|-------------|
-| `/`                    | Home: "Mission Log" hero with animated HUD stats (🏊 Pool / 🎻 Strings / 🧪 Lab), grad-text title, "Launch adventures" CTAs, Featured + Latest sections with "kicker" labels |
-| `/posts/`              | Paginated archive |
-| `/posts/[slug]/`       | Full post + glowing video frames |
-| `/tags/` + `/tags/[tag]/` | Tag navigation |
-| `/search/`             | Fuse.js search |
-| `/about/`              | About |
-| `/rss.xml` + sitemap   | Standard |
+`amplify.yml`: `npm ci` → `npm run build` → artifacts from `dist/`.
 
-**Theme / Visuals**:
-- Dark-only deep-space console
-- Glassy `.header-bar` (rounded-2xl, backdrop blur)
-- Pulsing `.logo-dot`, `.grad-text`, `.nav-link` + `.nav-active`
-- `.reveal` + staggered animation-delays
-- Custom background FX layer (grid + 3 drifting glow orbs + noise grain)
-- Special video styling in `.prose`
-- Lots of font-display + uppercase tracking-widest for "mission log" feel.
+- Connect the Git repo in Amplify Console (auto-deploys on push).
+- Custom domain: Amplify → Domain management. ACM certs for some flows need `us-east-1`; otherwise let Amplify manage the cert.
+- DNS: apex A/ALIAS to Amplify; `www` CNAME to the Amplify domain.
 
-**Post page extras**:
-- Datetime (pub/mod) with "Updated:" when `modDatetime` present
-- Tag pills
-- Share links (WhatsApp, Facebook, Twitter, Telegram, Pinterest, Mail)
-- Heading anchor links (`#`)
-- Copy buttons on `<pre>` code blocks
-- "Back to Top" button
+Old S3 + CloudFront hosting (`s3://isaacperera-client`, distro `E1T5SR7CSIVJHT`) is retired.
 
-**Theme**:
-- Light/dark toggle persisted in localStorage
-- Respects `prefers-color-scheme`
-- Theme color meta synced to body background
+## Related files
 
-## Content Topics (Observed)
-
-Current posts cover:
-- **Swimming**: Time trials (Maidstone SC), Bromley Championships, Medway Championships. Many include multiple embedded videos from S3 showing races (50m fly, back, free, breast, 200m free, etc.).
-- **Strings / Violin**: School string concerts and workshops (with performance videos).
-- **Science**: School project on states of matter (with image).
-
-Videos are hosted on `https://isaacperera-media.s3.eu-west-2.amazonaws.com/` and embedded directly as `<video class="video-js vjs-default-skin" ...>`.
-
-## Configuration Points
-
-- **Site metadata**: `src/config.ts` (`SITE`, `SOCIALS`, `LOCALE`, `lightAndDarkMode: false`)
-- **Content schema + loader**: `src/content.config.ts`
-- **Posts per page**: `SITE.postPerPage` (3)
-- **OG images**: 1200×630
-- **Logo / theme**: Logo is now a styled callsign in Header. Theme is dark-only with custom CSS vars in base.css.
-- **Amplify hosting**: See `amplify.yml` + Deployment section above.
-
-## Build, Scripts & Deployment
-
-```json
-"dev": "astro dev",
-"build": "astro build && jampack ./dist",
-"deploy": "echo 'Hosting on AWS Amplify — see GROK.md + amplify.yml'"
-```
-
-**Hosting (as of latest update)**: AWS Amplify (static site hosting)
-
-- `amplify.yml` at repo root defines the build (npm ci → npm run build → serve `dist/`).
-- Recommended: Connect the Git repository directly in the AWS Amplify Console (Hosting → New app). Amplify auto-detects the config and deploys on push.
-- Manual deploys also supported (drag `dist/` folder or use Amplify CLI).
-- Build artifacts: `baseDirectory: dist`
-
-**Custom Domain + Certificates**
-- In Amplify Console: App settings → Domain management → Add domain.
-- You can bring your existing ACM certificate(s) (ensure the cert is in a supported region; Amplify often works best with certs it can manage or that match the domain validation).
-- Update DNS:
-  - Apex domain: Route 53 A/ALIAS record pointing to the Amplify domain (or use Amplify's nameservers).
-  - www / subdomains: CNAME to the Amplify-provided domain name.
-- Amplify will provision a managed certificate if you prefer not to use the existing one.
-
-**Old hosting** (S3 + CloudFront at s3://isaacperera-client + distro E1T5SR7CSIVJHT) has been retired in favor of Amplify.
-
-Docker compose is still available for local dev.
-
-## Important Utilities
-
-- `postFilter.ts`, `getSortedPosts.ts`, `getPagination.ts`, `getUniqueTags.ts`, `getPostsByTag.ts`
-- `getPostSlug.ts` — single source of truth for deriving the route slug from content layer entries (uses `post.id` primarily).
-- `generateOgImages.tsx` + og-templates
-
-## Notes & Customizations
-
-- The UI was completely refreshed into a **"Mission Log" / deep-space console** experience for a 10-year-old boy (neon HUD, glassy header, drifting glow orbs, grain, animated reveals, "kicker" labels, stat readouts).
-- Dark-only theme (`lightAndDarkMode: false` in `src/config.ts`).
-- Content uses the modern glob loader + `src/content.config.ts` (Astro 6/7 requirement).
-- Videos hosted externally (media S3) and embedded with special glowing frame styles.
-- No social accounts are active in the config.
-- Still uses plain `.md` files + raw HTML embeds.
-
-## Quick Commands
-
-```bash
-npm run dev
-npm run build
-npm run format
-```
-
-**For deployment**: Push to the connected Git repo (Amplify auto-deploys) or use the Amplify Console manual deploy flow.
-
----
-
-This file exists to help future Grok (or human) sessions quickly understand the intent, architecture, and maintenance of the site.
+`CLAUDE.md` is the Claude Code companion (Grok also auto-loads it as a project rule). Prefer this file when the two disagree — `CLAUDE.md` still mentions a light/dark toggle and an AWS-CLI `deploy` path that no longer exist.

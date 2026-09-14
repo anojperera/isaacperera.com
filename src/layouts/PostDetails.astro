@@ -117,6 +117,13 @@ const layoutProps = {
     for (let video of videos) {
       if (video.closest(".media-frame")) continue; // already wrapped
 
+      // iOS/Android: play inline instead of forcing fullscreen.
+      video.setAttribute("playsinline", "");
+      video.setAttribute("webkit-playsinline", "true");
+      video.setAttribute("controls", "");
+      if (!video.getAttribute("preload"))
+        video.setAttribute("preload", "metadata");
+
       let frame = document.createElement("div");
       frame.className = "media-frame is-loading";
 
@@ -149,6 +156,7 @@ const layoutProps = {
     }
   }
   attachMediaSpinners();
+  document.addEventListener("astro:page-load", attachMediaSpinners);
 
   /** Attaches copy buttons to code blocks in the document,
    * allowing users to copy code easily. */

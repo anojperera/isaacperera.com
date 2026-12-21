@@ -364,6 +364,42 @@
     @apply opacity-30;
   }
 
+  .card-thumb {
+    position: relative;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: 0.85rem;
+    aspect-ratio: 16 / 9;
+    background: #071018;
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, #fff 5%, transparent) inset;
+  }
+  @media (min-width: 640px) {
+    .card-thumb {
+      width: 11.5rem;
+      align-self: stretch;
+      height: auto;
+      min-height: 6.5rem;
+    }
+  }
+  .card-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    transform: scale(1.01);
+    transition: transform 0.45s ease;
+  }
+  .group:hover .card-thumb img {
+    transform: scale(1.06);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card-thumb img {
+      transition: none;
+    }
+  }
+
   /* HUD corner brackets */
   .hud-bracket::before,
   .hud-bracket::after {
@@ -662,7 +698,8 @@
       opacity: 1;
       transform: none;
     }
-    .ms-tile img {
+    .ms-tile img,
+    .card-thumb img {
       transition: none;
     }
   }

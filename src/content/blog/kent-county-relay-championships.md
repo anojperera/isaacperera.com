@@ -11,6 +11,7 @@ tags:
   - kent
   - medley
   - freestyle
+ogImage: https://isaacperera-media.s3.eu-west-2.amazonaws.com/sep-2026/IMG_1094.jpg
 description: I took part in Kent County Relay Championships and won 2 bronze medals.
 ---
 

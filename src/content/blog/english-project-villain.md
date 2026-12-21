@@ -8,6 +8,7 @@ draft: false
 tags:
   - project
   - english
+ogImage: https://isaacperera-media.s3.eu-west-2.amazonaws.com/sep-2026/english-project-villain.png
 description: I was tasked with creating a fictional villain.
 ---
 

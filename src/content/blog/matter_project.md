@@ -8,6 +8,7 @@ featured: true
 draft: false
 tags:
   - science
+ogImage: https://isaacperera-media.s3.eu-west-2.amazonaws.com/oct-2025/isaac_matter_project.png
 description: My science project on states of matter.
 ---
 

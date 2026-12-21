@@ -10,7 +10,17 @@ export interface Props {
 
 function getCardAccent(tags: string[] = []) {
   const lower = tags.map(t => t.toLowerCase());
-  if (lower.some(t => t.includes("swim") || t.includes("time"))) return "brand";
+  if (
+    lower.some(
+      t =>
+        t.includes("swim") ||
+        t.includes("time") ||
+        t.includes("ski") ||
+        t.includes("lapland") ||
+        t.includes("finland")
+    )
+  )
+    return "brand";
   if (
     lower.some(
       t => t.includes("violin") || t.includes("string") || t.includes("concert")

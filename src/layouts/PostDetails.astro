@@ -8,6 +8,8 @@ import type { CollectionEntry } from "astro:content";
 import { render } from "astro:content";
 import { slugifyStr } from "@utils/slugify";
 import ShareLinks from "@components/ShareLinks.astro";
+import MediaShowcase from "@components/MediaShowcase";
+import laplandShowcase from "../data/finland-lapland-2026.json";
 import { SITE } from "@config";
 
 export interface Props {
@@ -45,6 +47,10 @@ const layoutProps = {
   ogImage: ogUrl,
   scrollSmooth: true,
 };
+
+const showcaseItems =
+  post.id === "finland-lapland-2026" ? laplandShowcase.items : null;
+const wide = Boolean(showcaseItems);
 ---
 
 <Layout {...layoutProps}>
@@ -58,7 +64,7 @@ const layoutProps = {
     </a>
   </div>
 
-  <main class="max-w-3xl mx-auto px-4 pb-16">
+  <main class:list={["mx-auto px-4 pb-16", wide ? "max-w-5xl" : "max-w-3xl"]}>
     <h1
       transition:name={slugifyStr(title)}
       class="font-display text-3xl sm:text-4xl font-black tracking-tight leading-tight mt-2 mb-3 text-[color:var(--ink)]"
@@ -76,6 +82,8 @@ const layoutProps = {
     <article class="prose prose-lg max-w-none">
       <Content />
     </article>
+
+    {showcaseItems && <MediaShowcase client:load items={showcaseItems} />}
 
     <div class="my-8 flex flex-wrap gap-2">
       {tags.map(tag => <Tag tag={slugifyStr(tag)} size="lg" />)}
@@ -115,7 +123,7 @@ const layoutProps = {
   function attachMediaSpinners() {
     let videos = Array.from(document.querySelectorAll(".prose video"));
     for (let video of videos) {
-      if (video.closest(".media-frame")) continue; // already wrapped
+      if (video.closest(".media-frame, .ms")) continue;
 
       // iOS/Android: play inline instead of forcing fullscreen.
       video.setAttribute("playsinline", "");

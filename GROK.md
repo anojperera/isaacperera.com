@@ -101,6 +101,8 @@ Markdown in `src/content/blog/` → Zod in `src/content.config.ts` → `postFilt
 
 Posts without `ogImage` get a generated PNG at build via `src/pages/posts/[slug]/index.png.ts`. That route slugs by **title** (`slugifyStr(title)`), not `getPostSlug()`. Post pages use `getPostSlug()`. Do not "fix" one without checking the other.
 
+Site-wide `og:image` (homepage, about, posts, tags, `/og.png`) is the **latest visible post** thumb from `getPostThumbUrl` + `getSortedPosts`. Individual posts keep their own image.
+
 `SITE.postPerPage` is **3**. Future posts are hidden in production until `pubDatetime - 15min`.
 
 ### Current posts

@@ -1,4 +1,5 @@
 import { slugifyStr } from "@utils/slugify";
+import { getPostThumbUrl } from "@utils/getPostThumb";
 import Datetime from "./Datetime";
 import type { CollectionEntry } from "astro:content";
 
@@ -49,17 +50,6 @@ const accentLabels: Record<string, string> = {
   explore: "LAB",
 };
 
-function cardThumb(
-  ogImage: CollectionEntry<"blog">["data"]["ogImage"],
-  title: string
-) {
-  if (typeof ogImage === "string" && ogImage.length > 0) return ogImage;
-  if (ogImage && typeof ogImage === "object" && "src" in ogImage) {
-    return ogImage.src;
-  }
-  return `/posts/${slugifyStr(title)}/index.png`;
-}
-
 export default function Card({ href, frontmatter, secHeading = true }: Props) {
   const {
     title,
@@ -67,12 +57,11 @@ export default function Card({ href, frontmatter, secHeading = true }: Props) {
     modDatetime,
     description,
     tags = [],
-    ogImage,
   } = frontmatter;
 
   const accent = getCardAccent(tags);
   const accentClass = accentColors[accent] || accentColors.brand;
-  const thumb = cardThumb(ogImage, title);
+  const thumb = getPostThumbUrl(frontmatter);
 
   const TitleTag = secHeading ? "h2" : "h3";
 

@@ -1,5 +1,8 @@
 ---
+import { getCollection } from "astro:content";
 import { LOCALE, SITE } from "@config";
+import getSortedPosts from "@utils/getSortedPosts";
+import { absoluteUrl, getPostThumbUrl } from "@utils/getPostThumb";
 import "@styles/base.css";
 import { ClientRouter } from "astro:transitions";
 
@@ -16,21 +19,23 @@ export interface Props {
   scrollSmooth?: boolean;
 }
 
+const latestPost = getSortedPosts(await getCollection("blog"))[0];
+const latestThumb = latestPost
+  ? getPostThumbUrl(latestPost.data)
+  : (SITE.ogImage ?? "og.png");
+
 const {
   title = SITE.title,
   author = SITE.author,
   description = SITE.desc,
-  ogImage = SITE.ogImage,
+  ogImage = latestThumb,
   canonicalURL = new URL(Astro.url.pathname, Astro.site).href,
   pubDatetime,
   modDatetime,
   scrollSmooth = false,
 } = Astro.props;
 
-const socialImageURL = new URL(
-  ogImage ?? SITE.ogImage ?? "og.png",
-  Astro.url.origin
-).href;
+const socialImageURL = absoluteUrl(ogImage ?? latestThumb, Astro.url.origin);
 ---
 
 <!doctype html>
